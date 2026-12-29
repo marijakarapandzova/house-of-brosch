@@ -219,8 +219,12 @@ async def auth_google(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(404)
     try:
         token = await oauth.google().authorize_access_token(request)
-    except Exception:
-        return render(request, db, "auth.html", mode="login", error="Најавата преку Google не успеа. Обиди се повторно.")
+    except Exception as e:  # noqa: BLE001 – причината се запишува во логот (Render → Logs)
+        import logging
+        reason = getattr(e, "error", "") or e.__class__.__name__
+        logging.getLogger("house_of_brosch.oauth").error("Google OAuth: %r", e)
+        return render(request, db, "auth.html", mode="login",
+                      error=f"Најавата преку Google не успеа ({reason}). Обиди се повторно.")
     info = token.get("userinfo") or {}
     if not info.get("email") or not info.get("email_verified", False):
         return render(request, db, "auth.html", mode="login", error="Google не врати потврдена е-пошта.")
