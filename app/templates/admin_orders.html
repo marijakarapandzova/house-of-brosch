@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Нарачки и изработка{% endblock %}
+{% block content %}
+<div class="eyebrow">За кујната и курирот</div>
+<h1 class="title">Нарачки и изработка</h1>
+{% include "_admin_nav.html" %}
+<p class="muted" style="margin-top:-10px">Копчето „Следна состојба“ го симулира статусот што го праќа курирот, според дијаграмот на состојби. Купувачот добива е-пошта.</p>
+
+<section class="paper" style="margin-top:28px">
+  <h3 class="title">Распоред на изработка</h3>
+  <div class="cols" style="gap:28px">
+  {% for day, items in production.items() %}
+    <div style="flex:1 1 240px"><div class="eyebrow">{{ weekdays[day.weekday()] }}, {{ day.day }} {{ months[day.month - 1] }}</div>
+      <table class="r"><tbody>{% for name, q in items.items() %}<tr><td>{{ name }}</td><td class="n">{{ q }}</td></tr>{% endfor %}</tbody></table></div>
+  {% endfor %}
+  </div>
+</section>
+
+<section id="prijavi" class="paper" style="margin-top:32px">
+  <h3 class="title">Пријави од купувачи</h3>
+  {% if not issues %}<p class="muted">Нема пријави.</p>{% else %}
+  <div class="scroll"><table class="r"><thead><tr><th>Нарачка</th><th>Тип</th><th>Опис</th><th>Статус</th><th></th></tr></thead>
+  <tbody>{% for i in issues %}<tr><td><a href="/order/{{ i.delivery.order.id }}?t={{ i.delivery.order.token }}">{{ i.delivery.order.id }}</a></td><td>{{ i.type }}</td><td>{{ i.description or '—' }}</td><td>{{ i.status }}</td>
+    <td>{% if i.status != 'решена' %}<form method="post" action="/admin/issues/{{ i.id }}/resolve"><button class="btn-o" style="padding:6px 10px;font-size:13px">Означи решена</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</section>
+
+<section class="paper" style="margin-top:32px">
+  <h3 class="title">Претстојни достави</h3>
+  <div class="scroll"><table class="r">
+    <thead><tr><th>Бр.</th><th>Достава</th><th>Купувач</th><th>Пакување</th><th>Статус</th><th></th></tr></thead>
+    <tbody>{% for o in orders %}<tr>
+      <td><a href="/order/{{ o.id }}?t={{ o.token }}">{{ o.id }}</a></td>
+      <td>{{ o.delivery.date.strftime('%d.%m') }}, {{ o.delivery.slot }}</td>
+      <td>{{ o.user.first_name }} {{ o.user.last_name }}</td>
+      <td>{{ o.delivery.packaging }}{% if o.gift_message %}, подарок{% endif %}</td>
+      <td>{{ o.status }}</td>
+      <td>{% if o.status in flow[:-1] %}<form method="post" action="/admin/orders/{{ o.id }}/next"><button class="btn-o" style="padding:6px 10px;font-size:13px">Следна состојба</button></form>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

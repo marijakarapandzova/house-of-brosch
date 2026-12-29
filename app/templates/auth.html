@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Најава' if mode == 'login' else 'Регистрација' }}{% endblock %}
+{% block content %}
+{% set f = form or {} %}
+<div class="eyebrow">Твојот профил</div>
+<h1 class="title">{{ 'Најави се' if mode == 'login' else 'Направи сметка' }}</h1>
+<div class="cols">
+  <div class="main">
+    {% if mode == 'login' %}
+    <form method="post" action="/login" class="paper" style="max-width:560px">
+      {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+      <input type="hidden" name="next" value="{{ next or '/profile' }}">
+      <label class="f" for="e">Е-пошта</label><input class="f" id="e" name="email" type="email" value="{{ f.email or '' }}" autocomplete="email" required>
+      <label class="f" for="p">Лозинка</label><input class="f" id="p" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn" style="margin-top:24px">Најави се</button>
+      {% if google_login() %}<a class="btn-o" href="/login/google" style="display:block;text-align:center;margin-top:12px">Најави се со Google</a>{% endif %}
+      <p class="small muted" style="margin:16px 0 0">Немаш сметка? <a href="/register">Регистрирај се</a>. Демо сметка: marija.petrovska@gmail.com / marija2027</p>
+    </form>
+    {% else %}
+    <form method="post" action="/register" class="paper" style="max-width:640px">
+      {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+      <div class="form-grid">
+        <div><label class="f" for="r1">Име</label><input class="f" id="r1" name="first_name" value="{{ f.first_name or '' }}" autocomplete="given-name" required></div>
+        <div><label class="f" for="r2">Презиме</label><input class="f" id="r2" name="last_name" value="{{ f.last_name or '' }}" autocomplete="family-name"></div>
+        <div><label class="f" for="r3">Е-пошта</label><input class="f" id="r3" name="email" type="email" value="{{ f.email or '' }}" autocomplete="email" required></div>
+        <div><label class="f" for="r4">Телефон</label><input class="f" id="r4" name="phone" value="{{ f.phone or '' }}" autocomplete="tel"></div>
+      </div>
+      <label class="f" for="r5">Лозинка (најмалку 8 знаци)</label><input class="f" id="r5" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      <button class="btn" style="margin-top:24px">Направи сметка</button>
+      {% if google_login() %}<a class="btn-o" href="/login/google" style="display:block;text-align:center;margin-top:12px">Регистрирај се со Google</a>{% endif %}
+      <p class="small muted" style="margin:16px 0 0">Веќе имаш сметка? <a href="/login">Најави се</a>.</p>
+    </form>
+    {% endif %}
+  </div>
+  <aside class="side paper">
+    <div class="serif" style="font-size:24px">Купуваше кај нас преку Instagram?</div>
+    <p class="small muted">Регистрирај се со истата е-пошта и ќе ги поврземе твоите претходни нарачки. Те чека купон „Добредојде назад“.</p>
+  </aside>
+</div>
+{% endblock %}

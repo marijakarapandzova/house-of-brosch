@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}House of Brosch{% endblock %} · слатки од цел свет</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="/">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" fill="none" stroke="#2B1A35" stroke-width="1.6"><circle cx="15" cy="15" r="12.5"/><path d="M2.5 15h25M15 2.5c-5 4-5 21 0 25M15 2.5c5 4 5 21 0 25"/><circle cx="20" cy="10" r="2.2" fill="#B4234E" stroke="none"/></svg>
+    <span>House of Brosch</span>
+  </a>
+  <nav class="main" aria-label="Главно мени">
+    <a href="/#mapa">Мапа</a><a href="/#prodavnica">Продавница</a>{% if user %}<a href="/profile">{{ user.first_name }}</a>{% else %}<a href="/login">Најава</a>{% endif %}<a href="/admin">Админ</a>
+  </nav>
+  <a class="pill" href="/cart">Кошничка ({{ cart_count }})</a>
+</header>
+<main><div class="wrap">{% if flash %}<div class="alert" style="border-color:#3F6B3A;background:#E9F1E4">{{ flash }}</div>{% endif %}{% block content %}{% endblock %}</div></main>
+<div class="ticker" aria-hidden="true">41.99°N 21.43°E СКОПЈЕ ✕ 41.01°N 28.98°E ИСТАНБУЛ ✕ 34.60°S 58.38°W БУЕНОС АИРЕС ✕ 35.68°N 139.69°E ТОКИО ✕ 38.72°N 9.14°W ЛИСАБОН ✕ 28.61°N 77.21°E ДЕЛХИ</div>
+<footer class="site"><div class="in">
+  <div><div class="serif" style="font-size:28px">House of Brosch</div><div class="small" style="color:#C9B9CF;margin-top:6px">Слатки од цел свет, рачно правени во Скопје.</div></div>
+  <div class="small" style="color:#C9B9CF;line-height:1.8">Проект за предметот Дизајн на ИС · датум во демото: {{ today.day }} {{ months[today.month - 1] }} {{ today.year }}<br>Достава низ Скопје, од 10 до 18 ч</div>
+</div></footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

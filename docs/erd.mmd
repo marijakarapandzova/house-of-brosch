@@ -1,0 +1,175 @@
+%% ERD на веб продавницата House of Brosch (Домашна 2 + промени од Домашна 3)
+%% Имињата во кодот се на англиски; во загради е името од Домашна 2.
+erDiagram
+    COUNTRY {
+        int id PK "земја_id"
+        string code "ISO код за мапата"
+        string name "назив"
+        string city "град, за приказ"
+        string color "боја на мапата"
+    }
+    PRODUCT {
+        int id PK "производ_id"
+        string name "назив"
+        string description "опис"
+        int price "цена"
+        int stock "залиха"
+        string allergens "алергени"
+        int shelf_life_days "рок_траење"
+        int storage_temp "температура_чување"
+        bool limited "лимитирана_одлика"
+        date available_until "достапно_до"
+        string holiday "празник на лимитираното издание"
+        string illustration "клуч на илустрацијата"
+        string unit "пакување, на пр. 6 парчиња"
+        bytes photo "застарено: префрлено во PRODUCT_PHOTO"
+        string photo_type
+        bool active "архивиран = false"
+        int country_id FK
+    }
+    USER {
+        int id PK "корисник_id"
+        string first_name "име"
+        string last_name "презиме"
+        string email "е_пошта"
+        string password_hash "лозинка"
+        string google_id "OAuth2 Google (sub)"
+        string phone "телефон"
+        string user_type "тип_корисник: нов / мигриран"
+    }
+    ADDRESS {
+        int id PK "адреса_id"
+        int user_id FK
+        string street "улица"
+        string city "град"
+        string postal_code "поштенски_број"
+    }
+    CART {
+        int id PK "кошничка_id"
+        string session_id
+        datetime created_at "датум_креирање"
+        string declined "одбиени препораки во оваа нарачка"
+    }
+    CART_ITEM {
+        int id PK
+        int cart_id FK
+        int product_id FK
+        int quantity "количина"
+        bool recommended "препорачан"
+    }
+    ORDER {
+        int id PK "нарачка_id"
+        int user_id FK
+        datetime created_at "датум"
+        string status "статус"
+        int total "вкупен_износ"
+        int discount "попуст"
+        string source "извор: веб / instagram / тетратка / excel"
+        int coupon_id FK
+        string gift_message
+        string token "таен клуч за линкот за следење"
+    }
+    ORDER_ITEM {
+        int id PK
+        int order_id FK
+        int product_id FK
+        int quantity "количина"
+        int unit_price "единечна_цена"
+        bool recommended "препорачан"
+    }
+    PAYMENT {
+        int id PK "плаќање_id"
+        int order_id FK
+        int amount "износ"
+        datetime paid_at "датум"
+        string status "статус"
+        string stripe_id
+        string invoice_no "број_сметка"
+    }
+    DELIVERY {
+        int id PK "достава_id"
+        int order_id FK
+        date date "датум"
+        string slot "термин"
+        int price "цена"
+        string tracking_no "број_следење"
+        string packaging "тип_пакување"
+        bool gift_wrap "пакување_подарок"
+        int packaging_price "цена_пакување"
+        string status "статус"
+        string street "адреса на достава"
+        string city
+        datetime delivered_at "време_испорака (НОВО, Д3)"
+    }
+    PRODUCTION {
+        int id PK "изработка_id"
+        int order_id FK
+        date date "датум_изработка"
+        string status "статус"
+    }
+    COUPON {
+        int id PK
+        string code "код"
+        string discount_type "тип_попуст"
+        int value "вредност"
+        date valid_until "важи_до"
+        int max_uses "макс_употреби"
+        string kind "вид_купон (НОВО, Д3): добредојде назад / лојалност / компензација"
+        int user_id FK "личен купон (компензација)"
+    }
+    ISSUE {
+        int id PK "пријава_id"
+        int delivery_id FK
+        string type "тип: оштетена / задоцнета"
+        string status "статус"
+        string description "опис"
+    }
+    REVIEW {
+        int id PK "рецензија_id"
+        int user_id FK
+        int product_id FK
+        int rating "оценка"
+        string comment "коментар"
+        date created_at "датум"
+    }
+    RECOMMENDATION_IMPRESSION {
+        int id PK "приказ_id (НОВО, Д3)"
+        string session_id
+        int user_id FK
+        int product_id FK
+        int recommended_product_id FK
+        datetime created_at "датум"
+        string kind "вид: комплементарна / лимитирано"
+        bool clicked "кликнато"
+        bool added "додадено"
+    }
+    PRODUCT_RECOMMENDATION {
+        int product_id PK,FK
+        int recommended_product_id PK,FK
+        float score "зачувани препораки"
+    }
+
+    PRODUCT_PHOTO {
+        int id PK
+        int product_id FK
+        bytes data "фотографија"
+        string content_type
+        int position "0 = главна"
+    }
+    COUNTRY ||--o{ PRODUCT : "потекнува од"
+    USER ||--o{ ADDRESS : "има"
+    USER ||--o{ ORDER : "прави"
+    USER ||--o{ REVIEW : "пишува"
+    PRODUCT ||--o{ REVIEW : "за"
+    CART ||--o{ CART_ITEM : "содржи"
+    PRODUCT ||--o{ CART_ITEM : ""
+    ORDER ||--o{ ORDER_ITEM : "вклучува"
+    PRODUCT ||--o{ ORDER_ITEM : ""
+    ORDER ||--|| PAYMENT : "платена со"
+    ORDER ||--|| DELIVERY : "се доставува"
+    ORDER ||--|| PRODUCTION : "се изработува"
+    COUPON |o--o{ ORDER : "применет на"
+    DELIVERY ||--o{ ISSUE : "пријавена за"
+    PRODUCT ||--o{ RECOMMENDATION_IMPRESSION : "препорачан"
+    PRODUCT ||--o{ PRODUCT_RECOMMENDATION : ""
+    PRODUCT ||--o{ PRODUCT_PHOTO : "фотографии"

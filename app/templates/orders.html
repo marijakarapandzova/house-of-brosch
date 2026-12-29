@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Мои нарачки{% endblock %}
+{% block content %}
+<div class="eyebrow">Следење</div>
+<h1 class="title">Мои нарачки</h1>
+<form method="get" action="/orders" class="paper" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;max-width:640px">
+  <div style="flex:1 1 260px"><label class="f" for="e">Е-пошта од нарачката</label><input class="f" id="e" name="email" type="email" value="{{ email or 'marija.petrovska@gmail.com' }}"></div>
+  <button class="btn-o">Прикажи</button>
+</form>
+{% if email %}
+<div class="paper" style="margin-top:32px">
+  {% if not orders %}<p class="muted">Нема нарачки за оваа е-пошта.</p>{% else %}
+  <div class="scroll"><table class="r">
+    <thead><tr><th>Нарачка</th><th>Достава</th><th>Статус</th><th class="n">Износ</th></tr></thead>
+    <tbody>{% for o in orders %}<tr><td><a href="/order/{{ o.id }}?t={{ o.token }}">бр. {{ o.id }}</a></td><td>{{ o.delivery.date.strftime('%d.%m.%Y') if o.delivery }} {{ o.delivery.slot if o.delivery }}</td><td>{{ o.status }}</td><td class="n">{{ o.total | den }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

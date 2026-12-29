@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_macros.html" import illus, pic, steps %}
+{% block title %}Кошничка{% endblock %}
+{% block content %}
+<div class="eyebrow">Нарачка, чекор I од IV</div>
+<h1 class="title">Твојата кошничка</h1>
+{{ steps(1) }}
+{% if msg == 'nema-zaliha' %}<div class="alert">Производот веќе нема на залиха.</div>{% endif %}
+
+{% if not cart.items %}
+<div class="paper"><p class="serif" style="font-size:24px;margin:0 0 12px">Кошничката е празна.</p><a class="btn-o" href="/#prodavnica">Избери слатки</a></div>
+{% else %}
+<div class="cols">
+  <section class="main"><div class="paper">
+    <div class="row eyebrow" style="color:#8A7F86;border-bottom:1px solid #E4D9C5;padding-bottom:12px"><span>Слатко</span><span>Цена</span></div>
+    {% for i in cart.items %}
+    <div class="item">
+      <div class="pic" style="background:{{ i.product.country.color }};overflow:hidden">{{ pic(i.product, 96, 62) }}</div>
+      <div style="flex:1 1 220px">
+        <div class="eyebrow">{{ i.product.country.name }}{% if i.recommended %} · препорака{% endif %}</div>
+        <div class="serif" style="font-size:28px;margin:2px 0 6px">{{ i.product.name }}</div>
+        <div class="small muted">{{ i.product.unit }}. Алергени: {{ i.product.allergens }}.<br>Рок {{ i.product.shelf_life_days }} дена, се чува до {{ i.product.storage_temp }} °C.</div>
+      </div>
+      <div class="qty">
+        <form method="post" action="/cart/update"><input type="hidden" name="item_id" value="{{ i.id }}"><input type="hidden" name="delta" value="-1"><button aria-label="Една помалку">−</button></form>
+        <span style="width:22px;text-align:center;font-weight:500">{{ i.quantity }}</span>
+        <form method="post" action="/cart/update"><input type="hidden" name="item_id" value="{{ i.id }}"><input type="hidden" name="delta" value="1"><button aria-label="Една повеќе">+</button></form>
+      </div>
+      <div style="width:110px;text-align:right">
+        <div class="price" style="font-size:22px">{{ (i.product.price * i.quantity) | den }}</div>
+        <form method="post" action="/cart/update"><input type="hidden" name="item_id" value="{{ i.id }}"><input type="hidden" name="delta" value="-999"><button class="linkbtn">Отстрани</button></form>
+      </div>
+    </div>
+    {% endfor %}
+    <p class="ok small" style="margin:16px 0 0">✓ Сите производи се на залиха. Слатките ги правиме ден пред доставата, па рокот важи и на денот на доставата.</p>
+  </div></section>
+
+  <aside class="side paper">
+    <div class="eyebrow">Преглед</div>
+    <div class="sum-row" style="margin-top:12px"><span>Меѓузбир</span><span>{{ subtotal | den }}</span></div>
+    <div class="sum-row muted"><span>Достава</span><span>во следниот чекор</span></div>
+    <div class="total"><span>Вкупно</span><b>{{ subtotal | den }}</b></div>
+    <a class="btn" href="/checkout/delivery" style="margin-top:22px">Продолжи кон достава</a>
+  </aside>
+</div>
+
+{% if recs %}
+<div class="row" style="margin:64px 0 24px;flex-wrap:wrap">
+  <div><div class="eyebrow">Препорачано за тебе</div><h2 class="title">Оди убаво со {{ cart.items[0].product.name | lower }}</h2></div>
+  <p class="muted small" style="margin:0">Според твојата кошничка и нарачките на другите купувачи</p>
+</div>
+<div class="grid3">
+  {% for r in recs %}
+  <article class="card">
+    <div class="pic" style="background:{{ r.product.country.color }};overflow:hidden">{{ pic(r.product) }}</div>
+    <div class="body">
+      <div class="eyebrow">{{ r.product.country.name }}{% if r.kind == 'лимитирано' %}, само до {{ r.product.available_until.day }} {{ months[r.product.available_until.month - 1] }}{% endif %}</div>
+      <div class="name">{{ r.product.name }}</div>
+      <p>{{ r.reason }}</p>
+      <div class="row" style="align-items:center"><span class="price">{{ r.product.price | den }}</span><a class="btn-o" href="/cart?rec={{ r.impression_id }}">Погледни</a></div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+
+{% if opened %}{% set p = opened.product %}
+<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="rec-title">
+  <div class="dialog">
+    <div class="left">
+      <div style="background:#CFE6F2;padding:22px 24px;border-bottom:1px solid #E4D9C5">
+        <div class="eyebrow" style="color:#2B1A35">Потекло</div>
+        <div class="serif" style="font-size:24px">{{ p.country.city }}, {{ p.country.name }} → Скопје</div>
+      </div>
+      <div class="pic" style="background:{{ p.country.color }};overflow:hidden">{{ pic(p, 190, 120) }}</div>
+    </div>
+    <div class="right">
+      <a class="close" href="/cart" aria-label="Затвори">✕</a>
+      <div class="eyebrow">Препорака за тебе</div>
+      <h2 id="rec-title" class="serif" style="font-size:44px;line-height:1.05;margin:10px 120px 4px 0">{{ p.name }}</h2>
+      <div class="muted">{{ p.country.name }}, {{ p.unit }}, {{ p.price | den }}</div>
+      {% if opened.kind == 'лимитирано' %}
+      <div class="stamp" style="position:absolute;right:40px;top:74px"><small>Само до</small><b>{{ p.available_until.day }} {{ months[p.available_until.month - 1][:4] }}</b><small>останаа {{ p.stock }}</small></div>
+      {% endif %}
+      <p class="serif" style="font-size:18px;line-height:1.55;margin:26px 0 20px">{{ opened.reason }} {{ p.description }}</p>
+      <dl class="facts">
+        <div><dt>Алергени</dt><dd>{{ p.allergens }}</dd></div>
+        <div><dt>Рок на траење</dt><dd>{{ p.shelf_life_days }} дена</dd></div>
+        <div><dt>Чување</dt><dd>до {{ p.storage_temp }} °C{% if p.needs_cold %}, оди во термо-пакување{% endif %}</dd></div>
+      </dl>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:24px">
+        <form method="post" action="/cart/add" style="flex:1 1 220px"><input type="hidden" name="product_id" value="{{ p.id }}"><input type="hidden" name="impression_id" value="{{ opened.impression_id }}"><button class="btn">Додај во кошничка, {{ p.price | den }}</button></form>
+        <form method="post" action="/cart/decline"><input type="hidden" name="product_id" value="{{ p.id }}"><button class="btn-o" style="padding:14px 20px">Не, благодарам</button></form>
+      </div>
+      <p class="small muted" style="margin:12px 0 0">Ако одбиеш, нарачката продолжува без промени.</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+<nav aria-label="Админ" style="display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 28px">
+  {% for key, href, label in [('reports', '/admin', 'Извештаи'), ('orders', '/admin/orders', 'Нарачки и изработка'), ('products', '/admin/products', 'Производи'), ('countries', '/admin/countries', 'Земји'), ('migration', '/admin/migration', 'Миграција'), ('emails', '/admin/emails', 'Е-пошта')] %}
+  <a class="btn-o" href="{{ href }}" style="{{ 'background:#2B1A35;color:#FBF7EE' if tab == key else '' }}">{{ label }}</a>
+  {% endfor %}
+</nav>

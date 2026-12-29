@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import illus, pic %}
+{% block content %}
+<div class="eyebrow">{{ countries | length }} земји, рачно во Скопје</div>
+<h1 class="title">Десерти што патуваат<br>низ светот.</h1>
+
+<section id="mapa" class="map" aria-label="Мапа на земјите">
+  <svg viewBox="140 120 800 470" role="img" aria-label="Мапа: обоени се земјите од кои имаме слатки">
+    {% set colored = {} %}{% for c in countries %}{% set _ = colored.update({c.code: c}) %}{% endfor %}
+    {% for code, d in world.items() %}
+      {% if code in colored %}<a href="/?country={{ code }}#prodavnica" class="{{ 'sel' if selected == code else '' }}" aria-label="{{ colored[code].name }}"><path d="{{ d }}" style="fill:{{ colored[code].color }}"/></a>
+      {% else %}<path d="{{ d }}"/>{% endif %}
+    {% endfor %}
+  </svg>
+  <div class="legend">
+    <div class="serif" style="font-size:22px">Легенда</div>
+    <div class="small muted">Кликни на земја за да ги видиш нејзините слатки.</div>
+    <ol>
+      {% for c in countries %}<li><b>{{ '%02d' % loop.index }}</b><a href="/?country={{ c.code }}#prodavnica">{{ c.name }}</a> <span class="muted small">{{ c.products | length }}</span></li>{% endfor %}
+    </ol>
+  </div>
+</section>
+
+{% if limited %}
+<section class="paper" style="margin-top:44px;display:flex;flex-wrap:wrap;gap:28px;align-items:center;background:#2B1A35;color:#EDE3F0;border-color:#2B1A35;box-shadow:none">
+  <div style="width:180px;height:120px;background:#A9C08A;display:flex;align-items:center;justify-content:center">{{ illus(limited.illustration, 140, 90) }}</div>
+  <div style="flex:1 1 300px">
+    <div class="eyebrow" style="color:#E1A83E">Празнично издание · {{ limited.country.name }}</div>
+    <div class="serif" style="font-size:40px;line-height:1.1;margin:6px 0">{{ limited.name }}</div>
+    <div style="color:#C9B9CF">{{ limited.description }} Само до {{ limited.available_until.day }} {{ months[limited.available_until.month - 1] }}, останаа {{ limited.stock }}.</div>
+  </div>
+  <form method="post" action="/cart/add"><input type="hidden" name="product_id" value="{{ limited.id }}"><button class="btn" style="width:auto;padding:14px 22px">Додај за {{ limited.price | den }}</button></form>
+</section>
+{% endif %}
+
+<div id="prodavnica" class="row" style="margin:64px 0 24px;flex-wrap:wrap">
+  <h2 class="title">Од нашата витрина</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <a class="btn-o" href="/#prodavnica" style="{{ 'background:#2B1A35;color:#FBF7EE' if not selected else '' }}">Сите</a>
+    {% for c in countries %}<a class="btn-o" href="/?country={{ c.code }}#prodavnica" style="{{ 'background:#2B1A35;color:#FBF7EE' if selected == c.code else '' }}">{{ c.name }}</a>{% endfor %}
+  </div>
+</div>
+<form method="get" action="/#prodavnica" class="paper" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin-bottom:28px;padding:18px 24px">
+  {% if selected %}<input type="hidden" name="country" value="{{ selected }}">{% endif %}
+  <div style="flex:2 1 260px"><label class="f" for="q" style="margin-top:0">Пребарај</label><input class="f" id="q" name="q" value="{{ q }}" placeholder="баклава, Јапонија, пистаќ…"></div>
+  <div style="flex:1 1 180px"><label class="f" for="w" style="margin-top:0">Без алерген</label>
+    <select class="f" id="w" name="without" style="width:100%;border:0;border-bottom:1.5px solid #2B1A35;background:none;padding:8px 0"><option value="">сите</option>{% for a in allergens %}<option value="{{ a }}" {{ 'selected' if without == a }}>без {{ a }}</option>{% endfor %}</select></div>
+  <button class="btn-o">Барај</button>
+  {% if q or without %}<a class="small" href="/{{ '?country=' ~ selected if selected else '' }}#prodavnica">Исчисти</a>{% endif %}
+</form>
+{% if not products %}<p class="paper muted">Нема слатки што одговараат на пребарувањето. <a href="/#prodavnica">Прикажи ги сите</a>.</p>{% endif %}
+<div class="grid3">
+  {% for p in products %}
+  <article class="card">
+    <a class="pic" href="/product/{{ p.id }}" style="background:{{ p.country.color }};overflow:hidden" aria-label="{{ p.name }}">{{ pic(p) }}</a>
+    <div class="body">
+      <div class="eyebrow">{{ p.country.name }}{% if p.limited %}, само до {{ p.available_until.day }}.{{ p.available_until.month }}{% endif %}</div>
+      <a class="name" href="/product/{{ p.id }}" style="text-decoration:none">{{ p.name }}</a>
+      {% if ratings.get(p.id) %}<div class="small" style="color:#B4234E;margin:-2px 0 6px">★ {{ ratings[p.id][0] }} <span class="muted">({{ ratings[p.id][1] }} оценки)</span></div>{% endif %}
+      <p>{{ p.description }} <span class="small">{{ p.unit }}{% if p.needs_cold %}, се чува до {{ p.storage_temp }} °C{% endif %}.</span></p>
+      <div class="row" style="align-items:center"><span class="price">{{ p.price | den }}</span>
+        {% if p.stock > 0 %}<form method="post" action="/cart/add"><input type="hidden" name="product_id" value="{{ p.id }}"><input type="hidden" name="back" value="/{{ '?country=' ~ selected if selected else '' }}#prodavnica"><button class="btn-o">+ Додај</button></form>
+        {% else %}<span class="small muted">Нема на залиха</span>{% endif %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

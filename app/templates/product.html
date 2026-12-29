@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pic %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block content %}
+{% set p = product %}
+<p class="small" style="margin:0 0 14px"><a href="/#prodavnica">← Продавница</a> · <a href="/?country={{ p.country.code }}#prodavnica">{{ p.country.name }}</a></p>
+<div class="cols">
+  <div class="main">
+    <div id="main-pic" style="background:{{ p.country.color }};height:380px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #E4D9C5">{{ pic(p, 300, 190) }}</div>
+    {% if p.photos | length > 1 %}
+    <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap" aria-label="Фотографии">
+      {% for ph in p.photos %}
+      <button type="button" class="thumb" data-src="/product/{{ p.id }}/photo/{{ ph.id }}" aria-label="Фотографија {{ loop.index }}"
+              style="width:84px;height:62px;padding:0;border:{{ '2px solid #2B1A35' if loop.first else '1px solid #E4D9C5' }};background:none;cursor:pointer;overflow:hidden">
+        <img src="/product/{{ p.id }}/photo/{{ ph.id }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+      </button>
+      {% endfor %}
+    </div>
+    <script>
+    document.querySelectorAll('.thumb').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelector('#main-pic img').src = b.dataset.src;
+        document.querySelectorAll('.thumb').forEach(function (x) { x.style.border = '1px solid #E4D9C5'; });
+        b.style.border = '2px solid #2B1A35';
+      });
+    });
+    </script>
+    {% endif %}
+  </div>
+  <aside class="side paper" style="position:relative">
+    <div class="eyebrow">{{ p.country.city }}, {{ p.country.name }}</div>
+    <h1 class="serif" style="font-size:44px;line-height:1.05;margin:8px 0 6px">{{ p.name }}</h1>
+    {% if rating %}<div class="small" style="color:#B4234E">★ {{ rating[0] }} <span class="muted">({{ rating[1] }} оценки)</span></div>{% endif %}
+    {% if p.limited and p.available_until %}<div class="stamp" style="position:absolute;right:24px;top:24px;width:88px;height:88px"><small>Само до</small><b style="font-size:20px">{{ p.available_until.day }} {{ months[p.available_until.month - 1][:4] }}</b></div>{% endif %}
+    <p class="serif" style="font-size:18px;line-height:1.55;margin:18px 0">{{ p.description }}</p>
+    <dl class="facts">
+      <div><dt>Пакување</dt><dd>{{ p.unit }}</dd></div>
+      <div><dt>Алергени</dt><dd>{{ p.allergens or 'нема' }}</dd></div>
+      <div><dt>Рок на траење</dt><dd>{{ p.shelf_life_days }} дена</dd></div>
+      <div><dt>Чување</dt><dd>до {{ p.storage_temp }} °C{% if p.needs_cold %}, термо-пакување{% endif %}</dd></div>
+      <div><dt>Залиха</dt><dd>{{ p.stock if p.stock > 0 else 'нема' }}</dd></div>
+    </dl>
+    <div class="total"><span>Цена</span><b>{{ p.price | den }}</b></div>
+    {% if p.stock > 0 %}<form method="post" action="/cart/add" style="margin-top:18px"><input type="hidden" name="product_id" value="{{ p.id }}"><input type="hidden" name="back" value="/product/{{ p.id }}"><button class="btn">Додај во кошничка</button></form>
+    {% else %}<p class="err">Моментално нема на залиха.</p>{% endif %}
+  </aside>
+</div>
+
+<div class="cols" style="margin-top:48px">
+  <section class="main paper">
+    <h3 class="title">Рецензии</h3>
+    {% for r in reviews[:12] %}
+    <div style="padding:12px 0;border-top:1px solid #E4D9C5">
+      <div class="row"><span style="color:#B4234E;letter-spacing:.1em">{{ '★' * r.rating }}<span style="color:#D9CFC2">{{ '★' * (5 - r.rating) }}</span></span><span class="small muted">{{ r.created_at.strftime('%d.%m.%Y') }}</span></div>
+      {% if r.comment %}<p style="margin:6px 0 0">{{ r.comment }}</p>{% endif %}
+    </div>
+    {% else %}<p class="muted">Сè уште нема рецензии. Оценка може да остави секој купувач по доставата.</p>{% endfor %}
+  </section>
+  {% if goes_with %}
+  <aside class="side paper">
+    <div class="eyebrow">Оди убаво со</div>
+    {% for g in goes_with %}<div class="sum-row" style="border-top:1px solid #E4D9C5;padding:10px 0"><a href="/product/{{ g.id }}">{{ g.name }}</a><span>{{ g.price | den }}</span></div>{% endfor %}
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

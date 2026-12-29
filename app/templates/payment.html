@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import steps %}
+{% block title %}Плаќање{% endblock %}
+{% block content %}
+<div class="eyebrow">Нарачка, чекор III од IV</div>
+<h1 class="title">Плаќање</h1>
+{{ steps(3) }}
+{% if error == 'odbieno' %}<div class="alert">Плаќањето не помина. Пробај со друга картичка, на пример тест картичката 4242 4242 4242 4242.</div>
+{% elif error == 'otkazano' %}<div class="alert">Плаќањето е откажано. Нарачката те чека, може да платиш повторно.</div>
+{% elif error == 'stripe' %}<div class="alert">Stripe моментално не одговара. Пробај повторно за минута.</div>{% endif %}
+<div class="cols">
+  <div class="main">
+    <section class="paper">
+      <h3 class="title">Купон</h3>
+      <form method="post" action="/checkout/coupon" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div style="flex:1 1 220px"><label class="f" for="c1">Код на купон</label><input class="f" id="c1" name="code" value="{{ order.coupon.code if order.coupon else 'KUPON10' }}"></div>
+        <button class="btn-o">Примени</button>
+      </form>
+      {% if coupon_msg %}<p class="small {{ 'ok' if order.coupon else 'err' }}" style="margin:12px 0 0">{{ '✓ ' if order.coupon else '' }}{{ coupon_msg }}</p>{% endif %}
+      <p class="small muted" style="margin:10px 0 0">Тест купони: KUPON10 (лојалност, −10%), DOBREDOJDE15 (добредојде назад, −15%, само за постојните купувачи).</p>
+    </section>
+    <form method="post" action="/checkout/pay" class="paper">
+      {% if stripe %}
+      <div class="row"><h3 class="title">Плаќање со картичка</h3><b style="color:#635BFF">stripe</b></div>
+      <p class="muted" style="margin:0">Ќе те пренесеме на безбедната страница на Stripe. Таму ја внесуваш картичката, па се враќаш тука на следењето на нарачката. Податоците за картичката не минуваат низ нашиот сервер.</p>
+      <p class="small muted">Тест режим: картичка 4242 4242 4242 4242, кој било иден датум и CVC.</p>
+      {% else %}
+      <div class="row"><h3 class="title">Картичка</h3><span class="small muted">тест режим како кај <b style="color:#635BFF">Stripe</b></span></div>
+      <label class="f" for="p1">Број на картичка</label><input class="f" id="p1" name="card_number" value="4242 4242 4242 4242" inputmode="numeric" required>
+      <div class="form-grid">
+        <div><label class="f" for="p2">Важи до</label><input class="f" id="p2" value="12 / 28"></div>
+        <div><label class="f" for="p3">CVC</label><input class="f" id="p3" value="123"></div>
+      </div>
+      <p class="small muted" style="margin:18px 0 0">Симулација: 4242 4242 4242 4242 е успешна, 4000 0000 0000 0002 е одбиена.</p>
+      {% endif %}
+      <button class="btn" style="margin-top:20px">Плати {{ order.total | den }}</button>
+    </form>
+  </div>
+  <aside class="side" style="position:relative">
+    <div class="receipt">
+      <div style="text-align:center" class="eyebrow">Нарачка бр. {{ order.id }}</div>
+      <div style="text-align:center;font-size:34px;margin:6px 0 18px" class="serif">Сметка</div>
+      {% for i in order.items %}<div class="li"><span>{{ i.product.name }}{% if i.quantity > 1 %} × {{ i.quantity }}{% endif %}{% if i.recommended %} <span class="tag">препорака</span>{% endif %}</span><span class="dots"></span><span>{{ i.unit_price * i.quantity }}</span></div>{% endfor %}
+      {% if order.coupon %}<div class="li ok"><span>Купон {{ order.coupon.code }}</span><span class="dots"></span><span>−{{ order.discount }}</span></div>{% endif %}
+      <div class="li"><span>Достава</span><span class="dots"></span><span>{{ order.delivery.price }}</span></div>
+      {% if order.delivery.packaging_price %}<div class="li"><span>{{ 'Пакување за подарок' if order.delivery.gift_wrap else '' }}{{ ' и ' if order.delivery.gift_wrap and order.delivery.packaging == 'термо' else '' }}{{ ('термо-пакување' if order.delivery.gift_wrap else 'Термо-пакување') if order.delivery.packaging == 'термо' else '' }}</span><span class="dots"></span><span>{{ order.delivery.packaging_price }}</span></div>{% endif %}
+      <div class="total" style="border-top:1.5px solid #2B1A35"><span>Вкупно</span><b style="font-size:36px">{{ order.total | den }}</b></div>
+      <p class="serif muted" style="font-size:15px;margin:14px 0 0">Пристигнува во {{ weekdays[order.delivery.date.weekday()] }}, {{ order.delivery.date.day }} {{ months[order.delivery.date.month - 1] }}, {{ order.delivery.slot }} ч{% if order.gift_message %}, како подарок{% endif %}.</p>
+      <div style="display:flex;gap:14px;align-items:center;margin-top:22px">
+        <div class="stamp" style="width:76px;height:76px"><small>{{ order.items[0].product.country.city }}</small><b style="font-size:16px">{{ order.items[0].product.country.name }}</b></div>
+        <p class="small muted" style="margin:0">Нов печат во пасошот за десерти. Имаш печати од {{ stamps }} {{ 'земја' if stamps == 1 else 'земји' }}.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

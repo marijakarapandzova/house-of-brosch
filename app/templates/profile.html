@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Мој профил{% endblock %}
+{% block content %}
+<div class="row" style="flex-wrap:wrap">
+  <div><div class="eyebrow">{{ 'Постојан купувач' if user.user_type == 'мигриран' else 'Мој профил' }}</div><h1 class="title">Здраво, {{ user.first_name }}</h1></div>
+  <form method="post" action="/logout"><button class="btn-o">Одјави се</button></form>
+</div>
+<div class="cols">
+  <div class="main">
+    <section class="paper">
+      <h3 class="title">Мои нарачки</h3>
+      {% if not orders %}<p class="muted">Сè уште немаш нарачки. <a href="/#prodavnica">Избери слатки</a>.</p>{% else %}
+      <div class="scroll"><table class="r">
+        <thead><tr><th>Нарачка</th><th>Датум</th><th>Достава</th><th>Статус</th><th class="n">Износ</th><th></th></tr></thead>
+        <tbody>{% for o in orders %}<tr>
+          <td>{% if o.token and o.delivery %}<a href="/order/{{ o.id }}?t={{ o.token }}">бр. {{ o.id }}</a>{% else %}бр. {{ o.id }}{% endif %}</td>
+          <td>{{ o.created_at.strftime('%d.%m.%Y') }}</td>
+          <td>{% if o.delivery %}{{ o.delivery.date.strftime('%d.%m') }}, {{ o.delivery.slot }}{% else %}{{ o.source }}{% endif %}</td>
+          <td>{{ o.status }}</td><td class="n">{{ o.total | den }}</td>
+          <td>{% if o.token and o.delivery and o.payment and o.payment.status == 'успешно' %}<a class="small" href="/order/{{ o.id }}/invoice?t={{ o.token }}">Сметка</a>{% endif %}</td></tr>{% endfor %}</tbody>
+      </table></div>{% endif %}
+    </section>
+    <section class="paper">
+      <h3 class="title">Пасош за десерти</h3>
+      <p class="small muted" style="margin-top:-6px">Печат за секоја земја од која си нарачал. На 5 земји добиваш купон за лојалност.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:12px">
+        {% for c in stamps %}<div class="stamp" style="width:96px;height:96px;transform:rotate({{ [-12, 6, -4, 9, -8][loop.index0 % 5] }}deg)"><small>{{ c.city }}</small><b style="font-size:17px">{{ c.name }}</b></div>{% endfor %}
+        {% for _ in range([5 - stamps | length, 0] | max) %}<div class="stamp" style="width:96px;height:96px;border-color:#C9BCC3;color:#A99DA4;transform:none"><small>празно</small></div>{% endfor %}
+      </div>
+    </section>
+  </div>
+  <aside class="side" style="display:flex;flex-direction:column;gap:28px">
+    <form method="post" action="/profile" class="paper">
+      <div class="eyebrow">Податоци</div>
+      <div class="small muted" style="margin-top:6px">{{ user.email }}</div>
+      <label class="f" for="pf1">Име</label><input class="f" id="pf1" name="first_name" value="{{ user.first_name }}" required>
+      <label class="f" for="pf2">Презиме</label><input class="f" id="pf2" name="last_name" value="{{ user.last_name }}">
+      <label class="f" for="pf3">Телефон</label><input class="f" id="pf3" name="phone" value="{{ user.phone }}">
+      <button class="btn-o" style="margin-top:14px">Зачувај</button>
+    </form>
+    <div class="paper">
+      <div class="eyebrow">Адреси за достава</div>
+      {% for a in addresses %}<div class="row small" style="padding:8px 0;border-bottom:1px solid #E4D9C5"><span>{{ a.street }}, {{ a.postal_code }} {{ a.city }}</span>
+        <form method="post" action="/profile/address/{{ a.id }}/delete"><button class="linkbtn">Избриши</button></form></div>{% else %}<p class="small muted">Нема зачувани адреси.</p>{% endfor %}
+      <form method="post" action="/profile/address">
+        <label class="f" for="ad1">Улица и број</label><input class="f" id="ad1" name="street" required>
+        <div class="form-grid"><div><label class="f" for="ad2">Град</label><input class="f" id="ad2" name="city" value="Скопје"></div><div><label class="f" for="ad3">Поштенски број</label><input class="f" id="ad3" name="postal_code" value="1000"></div></div>
+        <button class="btn-o" style="margin-top:14px">+ Додај адреса</button>
+      </form>
+    </div>
+    <form method="post" action="/profile/password" class="paper">
+      <div class="eyebrow">Смени лозинка</div>
+      <label class="f" for="pw1">Тековна лозинка</label><input class="f" id="pw1" name="current" type="password" autocomplete="current-password" required>
+      <label class="f" for="pw2">Нова лозинка</label><input class="f" id="pw2" name="new" type="password" minlength="8" autocomplete="new-password" required>
+      <button class="btn-o" style="margin-top:14px">Смени</button>
+    </form>
+    <div class="paper">
+      <div class="eyebrow">Мои купони</div>
+      {% for c in coupons %}<div class="sum-row"><span><b style="letter-spacing:.04em">{{ c.code }}</b> <span class="small muted">{{ c.kind }}</span></span><span>−{{ c.value }}%</span></div>{% else %}<p class="small muted">Немаш активни купони.</p>{% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

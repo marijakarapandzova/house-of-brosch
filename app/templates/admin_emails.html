@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Е-пошта{% endblock %}
+{% block content %}
+<div class="eyebrow">Админ</div>
+<h1 class="title">Испратена е-пошта</h1>
+{% include "_admin_nav.html" %}
+<p class="muted" style="margin-top:-10px">{% if brevo %}Пораките се праќаат преку Brevo.{% else %}Brevo не е поврзан (нема BREVO_API_KEY), па пораките само се запишуваат тука и во логот.{% endif %} Се прикажуваат последните 50 од стартувањето на серверот.</p>
+<section class="paper" style="margin-top:24px">
+  {% if not emails %}<p class="muted">Сè уште нема пораки. Направи нарачка или смени статус во „Нарачки и изработка“.</p>{% endif %}
+  {% for e in emails %}
+  <div style="padding:14px 0;border-bottom:1px solid #E4D9C5">
+    <div class="row"><b>{{ e.subject }}</b><span class="small muted">{{ e.at }} · {{ e.via }}</span></div>
+    <div class="small muted">до {{ e.to }}</div>
+    <div class="small" style="margin-top:6px">{{ e.html | safe }}</div>
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

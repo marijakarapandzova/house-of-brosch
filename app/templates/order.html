@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import steps %}
+{% block title %}Нарачка {{ order.id }}{% endblock %}
+{% block content %}
+{% set d = order.delivery %}
+<div class="eyebrow">Нарачка бр. {{ order.id }}</div>
+<h1 class="title">{% if new %}Ти благодариме!{% elif order.status == 'Доставена' %}Пратката е доставена{% elif order.status == 'Во транзит' %}Пратката е на пат{% else %}Статус: {{ order.status | lower }}{% endif %}</h1>
+{{ steps(4) }}
+{% if new %}<div class="alert" style="border-color:#3F6B3A;background:#E9F1E4">Плаќањето е успешно. Изработката е закажана за {{ order.production.date.day }} {{ months[order.production.date.month - 1] }}. Зачувај ја оваа страница за да ја следиш пратката.</div>{% endif %}
+{% if thanks %}<div class="alert" style="border-color:#3F6B3A;background:#E9F1E4">Ти благодариме за оценката!</div>{% endif %}
+{% if coupon %}<div class="alert">Пријавата е примена. Твојот купон за компензација е <b>{{ coupon }}</b> (−20%, важи 60 дена).</div>{% endif %}
+<div class="cols">
+  <section class="main paper" style="padding-top:32px">
+    {% set idx = flow.index(order.status) if order.status in flow else -1 %}
+    <ol class="track">
+      {% set notes = [order.created_at.strftime('%d.%m, %H:%M') ~ ', нарачката е примена',
+                      'платено ' ~ (order.total | den) ~ ', изработка на ' ~ (order.production.date.strftime('%d.%m') if order.production else '—'),
+                      'спакувана' ~ (' во термо-пакување' if d.packaging == 'термо' else '') ~ (' со картичка' if order.gift_message else ''),
+                      'курирот ја носи пратката, ' ~ d.date.strftime('%d.%m') ~ ', ' ~ d.slot ~ ' ч',
+                      (d.delivered_at.strftime('%d.%m, %H:%M') if d.delivered_at else 'потоа ќе те прашаме да ја оцениш нарачката')] %}
+      {% for s in flow %}
+      <li class="{{ 'done' if loop.index0 < idx else ('now' if loop.index0 == idx else 'todo') }}">
+        <span class="n">{{ ['I','II','III','IV','V'][loop.index0] }}</span>
+        <div><div class="t">{{ s }}</div><div class="small muted">{{ notes[loop.index0] }}</div></div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if idx == -1 %}<p class="err">Нарачката е означена како „{{ order.status }}“. Ќе те контактираме.</p>{% endif %}
+  </section>
+  <aside class="side" style="display:flex;flex-direction:column;gap:28px">
+    <div class="paper">
+      <div class="eyebrow">Пристигнува</div>
+      <div class="serif" style="font-size:30px;margin:6px 0 2px">{{ weekdays[d.date.weekday()] }}, {{ d.date.day }} {{ months[d.date.month - 1] }}</div><div>{{ d.slot }} ч</div>
+      <div class="small muted">{{ d.street }}, {{ d.city }}</div>
+      <div class="sum-row" style="margin-top:14px;border-top:1px solid #E4D9C5;padding-top:12px"><span class="muted">Број за следење</span><span style="letter-spacing:.06em">{{ d.tracking_no }}</span></div>
+      <div class="sum-row"><span class="muted">Во пратката</span><span style="text-align:right;white-space:normal">{{ order.items | map(attribute='product.name') | join(', ') }}</span></div>
+      {% if d.gift_wrap %}<div class="sum-row"><span class="muted">Пакување</span><span>за подарок{{ ' и термо' if d.packaging == 'термо' else '' }}</span></div>{% endif %}
+      {% if order.payment and order.payment.status == 'успешно' %}<div class="sum-row"><span class="muted">Сметка</span><a href="/order/{{ order.id }}/invoice?t={{ order.token }}" style="white-space:nowrap">бр. {{ order.payment.invoice_no }}</a></div>{% endif %}
+    </div>
+    {% if can_review %}
+    <form method="post" action="/order/{{ order.id }}/review" class="paper">
+      <input type="hidden" name="t" value="{{ order.token }}">
+      <div class="serif" style="font-size:24px">Како беше?</div>
+      <p class="small muted">Оцени ги слатките од 1 до 5.</p>
+      {% for i in order.items %}
+      <fieldset style="border:0;padding:10px 0;margin:0;border-top:1px solid #E4D9C5">
+        <legend style="font-weight:500;padding:0">{{ i.product.name }}</legend>
+        <div style="display:flex;gap:10px;margin:6px 0">{% for n in range(1, 6) %}<label style="display:flex;gap:3px;align-items:center"><input type="radio" name="rating_{{ i.product_id }}" value="{{ n }}" {{ 'checked' if n == 5 }} style="accent-color:#B4234E">{{ n }}</label>{% endfor %}</div>
+        <label class="f" for="cm{{ i.product_id }}" style="margin-top:4px">Коментар</label><input class="f" id="cm{{ i.product_id }}" name="comment_{{ i.product_id }}">
+      </fieldset>
+      {% endfor %}
+      <button class="btn" style="margin-top:14px">Испрати оценка</button>
+    </form>
+    {% endif %}
+    <div class="paper">
+      <div class="serif" style="font-size:24px">Нешто не е во ред?</div>
+      <p class="small muted">Ако пратката стигне оштетена или задоцни, пријави го. За прифатена пријава добиваш купон.</p>
+      <form method="post" action="/order/{{ order.id }}/issue">
+        <input type="hidden" name="t" value="{{ order.token }}">
+        <label class="f" for="it">Што се случи?</label>
+        <select id="it" name="type" class="f" style="width:100%;border:0;border-bottom:1.5px solid #2B1A35;background:none;padding:8px 0"><option value="оштетена">Пратката е оштетена</option><option value="задоцнета">Пратката задоцни</option></select>
+        <label class="f" for="idesc">Опис (по желба)</label><input class="f" id="idesc" name="description">
+        <button class="btn-o" style="margin-top:14px;width:100%;border-color:#B4234E;color:#B4234E">Пријави оштетена или задоцнета пратка</button>
+      </form>
+    </div>
+  </aside>
+</div>
+{% endblock %}

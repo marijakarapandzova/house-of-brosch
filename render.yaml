@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: house-of-brosch
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        value: brosch2027
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEMO_TODAY
+        value: "2027-03-01"

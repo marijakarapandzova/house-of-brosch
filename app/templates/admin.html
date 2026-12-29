@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import line_chart %}
+{% block title %}Извештаи{% endblock %}
+{% block content %}
+<div class="eyebrow">За сопственикот · тест податоци</div>
+<h1 class="title">Извештаи</h1>
+{% include "_admin_nav.html" %}
+
+<section class="paper" style="margin-top:28px">
+  <div class="eyebrow">Р1 · редовен, месечен</div>
+  <h3 class="title">Дополнителна продажба</h3>
+  {% set last = r1.rows[-1] if r1.rows else None %}
+  <div class="kpis"><div><b>{{ last.pct if last else 0 }}%</b>нарачки со препорачана ставка ({{ last.label if last }})</div><div><b>{{ r1.target }}%</b>цел во првите 6 месеци</div></div>
+  {{ line_chart(r1.rows, 'pct', r1.target, '% нарачки со препорачана ставка по месец') }}
+  <div class="scroll"><table class="r"><thead><tr><th>Најчести парови: во кошничка</th><th>додадено од препорака</th><th class="n">нарачки</th></tr></thead>
+  <tbody>{% for t in r1.top %}<tr><td>{{ t.from }}</td><td>{{ t.to }}</td><td class="n">{{ t.count }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="paper" style="margin-top:32px">
+  <div class="eyebrow">Р2 · ад хок</div>
+  <h3 class="title">Успешност на препораките</h3>
+  <div class="kpis"><div><b>{{ r2.totals.shown }}</b>прикажани</div><div><b>{{ r2.totals.clicked }}</b>кликнати</div><div><b>{{ r2.totals.added }}</b>додадени</div><div><b>{{ r2.totals.bought }}</b>купени</div></div>
+  <div class="scroll"><table class="r"><thead><tr><th>Вид на препорака</th><th class="n">прикажани</th><th class="n">кликнати</th><th class="n">додадени</th><th class="n">конверзија</th></tr></thead>
+  <tbody>{% for k in r2.kinds %}<tr><td>{{ k.kind }}</td><td class="n">{{ k.shown }}</td><td class="n">{{ k.clicked }}</td><td class="n">{{ k.added }}</td><td class="n">{{ k.conv }}%</td></tr>{% endfor %}</tbody></table></div>
+  <div class="cols" style="margin-top:18px;gap:28px">
+    <div style="flex:1 1 300px"><div class="small muted">Најголема конверзија</div><table class="r"><tbody>{% for p in r2.best %}<tr><td>{{ p.name }}</td><td class="n">{{ p.conv }}%</td></tr>{% endfor %}</tbody></table></div>
+    <div style="flex:1 1 300px"><div class="small muted">Најмала конверзија</div><table class="r"><tbody>{% for p in r2.worst %}<tr><td>{{ p.name }}</td><td class="n">{{ p.conv }}%</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+</section>
+
+<section class="paper" style="margin-top:32px">
+  <div class="eyebrow">Р3 · редовен, неделен; ад хок над 3%</div>
+  <h3 class="title">Квалитет на доставата</h3>
+  {% if r3.alert %}<div class="alert">Ад хок: оваа недела уделот на оштетени и задоцнети пратки е {{ r3.rows[-1].problem_pct }}%, над границата од {{ r3.limit }}%. Погледни го терминот со најмногу проблеми подолу.</div>{% endif %}
+  <div class="kpis"><div><b>{{ r3.avg_rating }}</b>просечна оценка (цел над 4.5)</div><div><b>{{ r3.rows[-1].problem_pct if r3.rows else 0 }}%</b>проблематични пратки последната недела</div></div>
+  {% set W, H, B, L = 640, 200, 30, 44 %}{% set n = r3.rows | length %}{% set bw = (W - L - 20) / ([n, 1] | max) %}
+  <svg class="chart" viewBox="0 0 {{ W }} {{ H }}" role="img" aria-label="% оштетени и задоцнети пратки по недела">
+    {% set maxv = 12 %}
+    {% for r in r3.rows %}{% set x = L + bw * loop.index0 + bw * 0.2 %}{% set h1 = (H - B - 14) * r.damaged_pct / maxv %}{% set h2 = (H - B - 14) * r.late_pct / maxv %}
+      <rect x="{{ x }}" y="{{ H - B - h1 }}" width="{{ bw * 0.28 }}" height="{{ h1 }}" fill="#B4234E"/><rect x="{{ x + bw * 0.3 }}" y="{{ H - B - h2 }}" width="{{ bw * 0.28 }}" height="{{ h2 }}" fill="#E1A83E"/>
+      <text x="{{ x + bw * 0.29 }}" y="{{ H - 10 }}" text-anchor="middle" font-size="11" fill="#6F6470">{{ r.label }}</text>{% endfor %}
+    {% set ty = H - B - (H - B - 14) * 3 / maxv %}<line x1="{{ L }}" x2="{{ W - 10 }}" y1="{{ ty }}" y2="{{ ty }}" stroke="#2B1A35" stroke-dasharray="5 4"/><text x="{{ L - 6 }}" y="{{ ty + 4 }}" text-anchor="end" font-size="11" fill="#2B1A35">3%</text>
+    <line x1="{{ L }}" x2="{{ W - 10 }}" y1="{{ H - B }}" y2="{{ H - B }}" stroke="#E4D9C5"/>
+  </svg>
+  <div class="small muted" style="margin-top:-8px"><span style="color:#B4234E">■</span> оштетени &nbsp; <span style="color:#E1A83E">■</span> задоцнети, % од доставените во неделата (почеток на неделата)</div>
+  <div class="scroll" style="margin-top:14px"><table class="r"><thead><tr><th>Термин</th><th class="n">доставени</th><th class="n">оштетени</th><th class="n">задоцнети</th><th class="n">удел</th></tr></thead>
+  <tbody>{% for s in r3.slots %}<tr><td>{{ s.slot }} ч</td><td class="n">{{ s.total }}</td><td class="n">{{ s.damaged }}</td><td class="n">{{ s.late }}</td><td class="n">{{ s.pct }}%</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="paper" style="margin-top:32px">
+  <div class="eyebrow">Р4 · редовен, месечен</div>
+  <h3 class="title">Повторни нарачки и лојалност</h3>
+  <div class="kpis"><div><b>{{ r4.returned }} / {{ r4.migrated }}</b>мигрирани купувачи нарачале на веб</div><div><b>{{ r4.target }}%</b>цел во првата година</div></div>
+  {{ line_chart(r4.rows, 'pct', r4.target, 'кумулативен % мигрирани купувачи со нова нарачка') }}
+  <div class="scroll"><table class="r"><thead><tr><th>Искористени купони по вид</th><th class="n">нарачки</th></tr></thead>
+  <tbody>{% for c in r4.coupons %}<tr><td>{{ c.kind }}</td><td class="n">{{ c.count }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

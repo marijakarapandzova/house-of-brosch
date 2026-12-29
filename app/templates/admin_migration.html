@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Миграција{% endblock %}
+{% block content %}
+<div class="eyebrow">Админ</div>
+<h1 class="title">Миграција на податоци</h1>
+{% include "_admin_nav.html" %}
+<div class="cols">
+  <form method="post" action="/admin/migration" enctype="multipart/form-data" class="main paper">
+    <h3 class="title">Увоз од Excel</h3>
+    <p class="muted" style="margin-top:-6px">Старите нарачки од Instagram пораки, тетратката и Excel табелата. Купувачите се внесуваат како „мигрирани“, дупликатите се отстрануваат по е-пошта или телефон, а редовите со грешка се прикажуваат за рачна проверка.</p>
+    <label class="f" for="x">Excel датотека (.xlsx) со колоните izvor, ime, prezime, email, telefon, proizvod, datum, iznos</label>
+    <input id="x" name="file" type="file" accept=".xlsx" required style="margin-top:10px">
+    <button class="btn" style="margin-top:20px;width:auto;padding:13px 22px">Пушти миграција</button>
+    <p class="small" style="margin:14px 0 0"><a href="/admin/migration/primer.xlsx">Симни пример датотека</a>, со намерни дупликати и грешки.</p>
+  </form>
+  <aside class="side paper">
+    <div class="eyebrow">Цел од првата домашна</div>
+    <p class="serif" style="font-size:20px;line-height:1.4;margin:8px 0 0">100% од купувачите и нарачките пренесени без дупликати пред лансирањето.</p>
+  </aside>
+</div>
+{% if result %}
+<section class="paper" style="margin-top:32px">
+  <h3 class="title">Резултат{% if filename %}: {{ filename }}{% endif %}</h3>
+  {% if result.error %}<div class="alert">{{ result.error }}</div>{% else %}
+  <div class="kpis"><div><b>{{ result.total.imported }}</b>увезени нарачки</div><div><b>{{ result.customers }}</b>купувачи</div><div><b>{{ result.total.duplicates }}</b>отстранети дупликати</div><div><b>{{ result.total.errors }}</b>за рачна проверка</div></div>
+  <div class="scroll"><table class="r"><thead><tr><th>Извор</th><th class="n">прочитани</th><th class="n">увезени</th><th class="n">дупликати</th><th class="n">грешки</th></tr></thead>
+  <tbody>{% for s in result.sources %}<tr><td>{{ s.source }}</td><td class="n">{{ s.read }}</td><td class="n">{{ s.imported }}</td><td class="n">{{ s.duplicates }}</td><td class="n">{{ s.errors }}</td></tr>{% endfor %}</tbody></table></div>
+  {% for s in result.sources if s.error_rows %}<p class="small" style="margin:14px 0 0"><b>{{ s.source }}:</b> {{ s.error_rows | join('; ') }}</p>{% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

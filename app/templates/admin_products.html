@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pic %}
+{% block title %}Производи{% endblock %}
+{% block content %}
+<div class="eyebrow">Админ</div>
+<h1 class="title">Производи</h1>
+{% include "_admin_nav.html" %}
+{% set p = editing %}
+<div class="cols">
+  <section class="main paper">
+    <div class="row"><h3 class="title">Каталог</h3><a class="btn-o" href="/admin/products#forma">+ Нов производ</a></div>
+    <div class="scroll"><table class="r">
+      <thead><tr><th></th><th>Производ</th><th>Земја</th><th class="n">Цена</th><th class="n">Залиха</th><th></th></tr></thead>
+      <tbody>{% for x in products %}<tr style="{{ 'opacity:.5' if not x.active }}">
+        <td style="width:56px"><div style="width:48px;height:36px;background:{{ x.country.color }};overflow:hidden;display:flex;align-items:center;justify-content:center">{{ pic(x, 44, 28) }}</div></td>
+        <td>{{ x.name }}{% if x.limited %} <span class="tag">до {{ x.available_until.strftime('%d.%m') if x.available_until }}</span>{% endif %}{% if not x.active %} <span class="tag">архивиран</span>{% endif %}</td>
+        <td>{{ x.country.name }}</td><td class="n">{{ x.price }}</td>
+        <td class="n" style="{{ 'color:#B4234E;font-weight:600' if x.stock < 5 }}">{{ x.stock }}</td>
+        <td style="white-space:nowrap"><a href="/admin/products?edit={{ x.id }}#forma">Уреди</a>
+          {% if x.active %}<form method="post" action="/admin/products/{{ x.id }}/delete" style="display:inline" onsubmit="return confirm('Да се избрише производот? Ако е веќе нарачуван, само ќе се архивира.')"><button class="linkbtn" style="color:#B4234E;margin-left:8px">Избриши</button></form>
+          {% else %}<form method="post" action="/admin/products/{{ x.id }}/restore" style="display:inline"><button class="linkbtn" style="margin-left:8px">Врати</button></form>{% endif %}
+        </td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  <form id="forma" method="post" action="/admin/products" enctype="multipart/form-data" class="side paper">
+    <h3 class="title">{{ 'Уреди: ' ~ p.name if p else 'Нов производ' }}</h3>
+    <input type="hidden" name="product_id" value="{{ p.id if p else 0 }}">
+    <label class="f" for="n">Назив</label><input class="f" id="n" name="name" value="{{ p.name if p }}" required>
+    <label class="f" for="c">Земја</label>
+    <div style="display:flex;gap:8px;align-items:flex-end">
+      <select class="f" id="c" name="country_id" style="flex:1;border:0;border-bottom:1.5px solid #2B1A35;background:none;padding:8px 0">{% for c in countries %}<option value="{{ c.id }}" {{ 'selected' if p and p.country_id == c.id }}>{{ c.name }}</option>{% endfor %}</select>
+      <a href="/admin/countries" class="btn-o" style="padding:6px 12px;font-size:14px;white-space:nowrap">+ Нова земја</a>
+    </div>
+    <div class="form-grid">
+      <div><label class="f" for="pr">Цена (ден)</label><input class="f" id="pr" name="price" type="number" min="1" value="{{ p.price if p }}" required></div>
+      <div><label class="f" for="st">Залиха</label><input class="f" id="st" name="stock" type="number" min="0" value="{{ p.stock if p else 0 }}" required></div>
+      <div><label class="f" for="sl">Рок (дена)</label><input class="f" id="sl" name="shelf_life_days" type="number" min="1" value="{{ p.shelf_life_days if p else 7 }}"></div>
+      <div><label class="f" for="tm">Чување до °C</label><input class="f" id="tm" name="storage_temp" type="number" value="{{ p.storage_temp if p else 20 }}"></div>
+    </div>
+    <label class="f" for="u">Пакување</label><input class="f" id="u" name="unit" value="{{ p.unit if p }}" placeholder="6 парчиња">
+    <label class="f" for="a">Алергени</label><input class="f" id="a" name="allergens" value="{{ p.allergens if p }}">
+    <label class="f" for="d">Опис</label><textarea class="f" id="d" name="description" rows="2">{{ p.description if p }}</textarea>
+    <label class="check" style="margin-top:12px"><input type="checkbox" name="limited" value="1" {{ 'checked' if p and p.limited }}>Лимитирано издание</label>
+    <div class="form-grid">
+      <div><label class="f" for="au">Достапно до</label><input class="f" id="au" name="available_until" type="date" value="{{ p.available_until.isoformat() if p and p.available_until }}"></div>
+      <div><label class="f" for="h">Празник</label><input class="f" id="h" name="holiday" value="{{ p.holiday if p }}" placeholder="8 март"></div>
+    </div>
+    <label class="f" for="ph">Фотографии (JPG, PNG или WebP, до 2 MB секоја; може повеќе одеднаш)</label>
+    {% if p and p.photos %}
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0">
+      {% for ph in p.photos %}
+      <div style="border:1px solid #E4D9C5;padding:6px;background:#FBF7EE">
+        <img src="/product/{{ p.id }}/photo/{{ ph.id }}" alt="Фотографија {{ loop.index }} од {{ p.name }}" style="width:100%;height:70px;object-fit:cover;display:block">
+        <label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="radio" name="main_photo_id" value="{{ ph.id }}" {{ 'checked' if loop.first }}>Главна</label>
+        <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="delete_photo" value="{{ ph.id }}">Избриши</label>
+      </div>
+      {% endfor %}
+    </div>
+    {% elif p %}<p class="small muted" style="margin:6px 0">Нема фотографии, се прикажува илустрацијата.</p>{% endif %}
+    <input id="ph" name="photos" type="file" multiple accept="image/jpeg,image/png,image/webp" style="margin-top:8px">
+    <input type="hidden" name="illustration" value="{{ p.illustration if p else 'cake' }}">
+    <button class="btn" style="margin-top:20px">Зачувај</button>
+  </form>
+</div>
+{% endblock %}

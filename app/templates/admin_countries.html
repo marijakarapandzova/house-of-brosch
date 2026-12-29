@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Земји{% endblock %}
+{% block content %}
+<div class="eyebrow">Админ</div>
+<h1 class="title">Земји</h1>
+{% include "_admin_nav.html" %}
+{% set c = editing %}
+<div class="cols">
+  <section class="main paper">
+    <div class="row"><h3 class="title">Земји во продавницата</h3><a class="btn-o" href="/admin/countries#forma">+ Нова земја</a></div>
+    <div class="scroll"><table class="r">
+      <thead><tr><th></th><th>Назив</th><th>Град</th><th>ISO код</th><th class="n">Производи</th><th></th></tr></thead>
+      <tbody>{% for x in countries %}<tr>
+        <td style="width:30px"><span style="display:inline-block;width:20px;height:20px;background:{{ x.color }};border:1px solid #2B1A35"></span></td>
+        <td>{{ x.name }}</td><td>{{ x.city }}</td><td>{{ x.code }}</td>
+        <td class="n">{{ country_product_counts.get(x.id, 0) }}</td>
+        <td style="white-space:nowrap"><a href="/admin/countries?edit={{ x.id }}#forma">Уреди</a>
+          {% if not country_product_counts.get(x.id, 0) %}<form method="post" action="/admin/countries/{{ x.id }}/delete" style="display:inline" onsubmit="return confirm('Да се избрише земјата?')"><button class="linkbtn" style="color:#B4234E;margin-left:8px">Избриши</button></form>{% endif %}
+        </td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="small muted">Земја со производи не може да се избрише. Нова земја се појавува во продавницата и на мапата штом добие производ.</p>
+  </section>
+  <form id="forma" method="post" action="/admin/countries" class="side paper">
+    <h3 class="title">{{ 'Уреди: ' ~ c.name if c else 'Нова земја' }}</h3>
+    <input type="hidden" name="country_id" value="{{ c.id if c else 0 }}">
+    <label class="f" for="cn">Назив</label><input class="f" id="cn" name="name" value="{{ c.name if c }}" placeholder="Италија" required>
+    <label class="f" for="cc">Град</label><input class="f" id="cc" name="city" value="{{ c.city if c }}" placeholder="Рим">
+    <div class="form-grid">
+      <div><label class="f" for="ci">ISO код (2 букви)</label><input class="f" id="ci" name="code" value="{{ c.code if c }}" maxlength="2" placeholder="it" required></div>
+      <div><label class="f" for="cl">Боја на мапата</label><input id="cl" name="color" type="color" value="{{ c.color if c else '#E4D9C5' }}" style="margin-top:8px;width:100%;height:38px"></div>
+    </div>
+    <button class="btn" style="margin-top:20px">Зачувај</button>
+  </form>
+</div>
+{% endblock %}

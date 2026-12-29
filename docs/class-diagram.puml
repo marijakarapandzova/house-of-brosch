@@ -1,0 +1,144 @@
+@startuml
+' Класен дијаграм од Домашна 2, преведен во имиња од кодот
+title House of Brosch – класен дијаграм
+
+class User {
+  id: int
+  first_name: str
+  last_name: str
+  email: str
+  user_type: str
+}
+class Product {
+  id: int
+  name: str
+  price: int
+  stock: int
+  shelf_life_days: int
+  storage_temp: int
+  limited: bool
+  available_until: date
+}
+class Country { id: int; name: str }
+class Cart { id: int; session_id: str }
+class CartItem { quantity: int; recommended: bool }
+class Order {
+  id: int
+  status: str
+  total: int
+  discount: int
+  source: str
+}
+class OrderItem { quantity: int; unit_price: int; recommended: bool }
+class Payment { amount: int; status: str; invoice_no: str }
+class Delivery {
+  date: date
+  slot: str
+  packaging: str
+  gift_wrap: bool
+  packaging_price: int
+  status: str
+  tracking_no: str
+  delivered_at: datetime
+}
+class Production { date: date; status: str }
+class Coupon { code: str; value: int; kind: str; valid_until: date }
+class Issue { type: str; status: str }
+class Review { rating: int; comment: str }
+class Address { street: str; city: str; postal_code: str }
+
+class RecommendationService {
+  +recommend(cart_product_ids, user_id, delivery_date, declined): list
+  +refresh_saved(product_id): list
+  +refresh_all(): int
+  +build_similarity(): (list, matrix)
+  +log_impressions(session_id, recs)
+  +mark_clicked(impression_id)
+  +mark_added(impression_id)
+}
+class DeliveryService {
+  +available_dates(start): list
+  +available_slots(date): list
+  +production_date(delivery_date): date
+  +needs_thermal(products): bool
+}
+class PaymentService {
+  +check_coupon(code, subtotal, user): CouponResult
+  +create_checkout_session(order): stripe_url
+  +confirm_checkout_session(order, session_id): bool
+  +mark_paid(order, stripe_id): Payment
+}
+class OrderService {
+  +resolve_customer(user, name, email): User
+  +create_order(cart, customer, date, slot, street, gift_wrap, coupon): Order
+}
+class LoyaltyService {
+  +issue_coupon(user): Coupon
+  +holiday_soon(): Product
+}
+class ProductPhoto {
+  +position: int
+}
+class OutOfStockError {}
+class SlotFullError {}
+class NotificationService {
+  +send(email, name, subject, html)
+  +order_confirmed(order)
+  +status_changed(order)
+  +issue_received(order, coupon)
+}
+class AuthService {
+  +register(first, last, email, password): User
+  +authenticate(email, password): User
+}
+class CourierClient {
+  +available_slots(date): list
+  +create_shipment(order): tracking_no
+}
+class ReviewService {
+  +can_review(order): bool
+  +save(order, ratings, comments)
+}
+class MigrationService {
+  +run(excel): report
+}
+class ReportService {
+  +upsell_monthly(): R1
+  +recommendation_success(): R2
+  +delivery_quality_weekly(): R3
+  +repeat_orders_monthly(): R4
+}
+
+User "1" *-- "0..*" Order
+User "1" *-- "0..*" Address
+User "1" -- "0..*" Review
+Country "1" -- "0..*" Product
+Cart "1" *-- "0..*" CartItem
+CartItem "0..*" -- "1" Product
+Order "1" *-- "1..*" OrderItem
+OrderItem "0..*" -- "1" Product
+Order "1" *-- "0..*" Payment
+Product "1" *-- "0..*" ProductPhoto
+Order "1" *-- "1" Delivery
+Order "1" *-- "1" Production
+Order "0..*" -- "0..1" Coupon
+Delivery "1" -- "0..*" Issue
+
+RecommendationService ..> Product
+RecommendationService ..> OrderItem
+DeliveryService ..> Delivery
+DeliveryService ..> Production
+PaymentService ..> Payment
+PaymentService ..> Coupon
+ReportService ..> Order
+AuthService ..> User
+CourierClient ..> Delivery
+NotificationService ..> Order
+ReviewService ..> Review
+MigrationService ..> User
+MigrationService ..> Order
+OrderService ..> Order
+OrderService ..> Delivery
+LoyaltyService ..> Coupon
+LoyaltyService ..> NotificationService
+@enduml

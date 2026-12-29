@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import steps %}
+{% block title %}Достава<script>
+(function () {
+  var box = document.getElementById('gw'), row = document.getElementById('gw-row'), total = document.getElementById('gw-total');
+  if (!box) return;
+  box.addEventListener('change', function () {
+    row.hidden = !box.checked;
+    var sum = Number(total.dataset.base) + (box.checked ? {{ gift_wrap_price }} : 0);
+    total.textContent = sum.toLocaleString('mk-MK') + ' ден';
+  });
+})();
+</script>
+{% endblock %}
+{% block content %}
+<div class="eyebrow">Нарачка, чекор II од IV</div>
+<h1 class="title">Кога да пристигне?</h1>
+{{ steps(2) }}
+{% if error %}<div class="alert">Избраниот термин веќе е пополнет. Избери друг датум или термин.</div>{% endif %}
+<form method="post" action="/checkout/delivery" class="cols">
+  <input type="hidden" name="d" value="{{ chosen.isoformat() }}">
+  <div class="main">
+    <section class="paper">
+      <div class="row"><h3 class="title">Датум на достава</h3><span class="eyebrow">{{ months[chosen.month - 1] }} {{ chosen.year }}</span></div>
+      <div class="cal">
+        {% for w in weekdays %}<div class="wd">{{ w }}</div>{% endfor %}
+        {% for _ in range(days[0].date.weekday()) %}<span></span>{% endfor %}
+        {% for x in days %}
+          {% if x.full %}<span class="day full">{{ x.date.day }}<small>полно</small></span>
+          {% elif x.date == chosen %}<span class="day sel">{{ x.date.day }}<small>избрано</small></span>
+          {% else %}<a href="/checkout/delivery?d={{ x.date.isoformat() }}">{{ x.date.day }}<small class="muted">{{ months[x.date.month - 1][:3] }}</small></a>{% endif %}
+        {% endfor %}
+      </div>
+      <p class="small muted" style="margin:18px 0 0">Слатките ги правиме ден пред доставата, па оваа нарачка оди во изработка на <b style="color:#2B1A35;font-weight:500">{{ weekdays[production.weekday()] }}, {{ production.day }} {{ months[production.month - 1] }}</b>.</p>
+    </section>
+    <section class="paper">
+      <h3 class="title">Термин</h3>
+      <div class="slots">
+        {% set ns = namespace(first=true) %}
+        {% for s in slots %}
+          {% if s.full %}<label class="off"><input type="radio" name="slot" value="{{ s.slot }}" disabled>{{ s.slot }} ч <span class="small" style="margin-left:auto">нема место</span></label>
+          {% else %}<label><input type="radio" name="slot" value="{{ s.slot }}" {% if ns.first %}checked{% set ns.first = false %}{% endif %} required>{{ s.slot }} ч</label>{% endif %}
+        {% endfor %}
+      </div>
+      <p class="small muted" style="margin:14px 0 0">Слободните термини ги проверуваме кај курирската служба.</p>
+    </section>
+    <section class="paper">
+      <h3 class="title">Пакување</h3>
+      {% if thermal %}<label class="check"><input type="checkbox" checked disabled>Термо-пакување (+{{ thermal_price }} ден) <span class="small muted">задолжително, имаш слатки што се чуваат ладно</span></label>{% endif %}
+      <label class="check"><input type="checkbox" id="gw" name="gift_wrap" value="1">Пакување за подарок (+{{ gift_wrap_price }} ден) <span class="small muted">кутија со панделка</span></label>
+      <label class="check"><input type="checkbox" name="gift" value="1" checked>Рачно напишана картичка, бесплатно</label>
+      <label class="f" for="gm">Порака на картичката</label>
+      <textarea id="gm" name="gift_message" rows="2" class="card-msg" placeholder="Среќен 8 март, мамо!"></textarea>
+    </section>
+    <section class="paper">
+      <h3 class="title">Адреса и контакт</h3>{% if not user %}<p class="small muted" style="margin-top:-6px">Имаш сметка? <a href="/login?next=/checkout/delivery">Најави се</a> за да се пополни сама. Може да нарачаш и како гостин.</p>{% endif %}
+      <div class="form-grid">
+        <div><label class="f" for="a1">Име и презиме</label><input class="f" id="a1" name="name" value="{{ (user.first_name ~ ' ' ~ user.last_name) if user else '' }}" required></div>
+        <div><label class="f" for="a2">Е-пошта</label><input class="f" id="a2" name="email" type="email" value="{{ user.email if user else '' }}" required></div>
+        <div><label class="f" for="a3">Улица и број</label><input class="f" id="a3" name="street" value="{{ address.street if address else '' }}" required></div>
+        <div><label class="f" for="a4">Град</label><input class="f" id="a4" name="city" value="{{ address.city if address else 'Скопје' }}" required></div>
+        <div><label class="f" for="a5">Телефон</label><input class="f" id="a5" name="phone" value="{{ user.phone if user else '' }}"></div>
+      </div>
+    </section>
+  </div>
+  <aside class="side paper">
+    <div class="eyebrow">Преглед</div>
+    {% for i in cart.items %}<div class="sum-row" style="margin-top:6px"><span>{{ i.product.name }}{% if i.quantity > 1 %} × {{ i.quantity }}{% endif %}</span><span>{{ (i.product.price * i.quantity) | den }}</span></div>{% endfor %}
+    <div class="sum-row"><span>Достава</span><span>{{ price | den }}</span></div>
+    {% if thermal %}<div class="sum-row"><span>Термо-пакување</span><span>{{ thermal_price | den }}</span></div>{% endif %}
+    <div class="sum-row" id="gw-row" hidden><span>Пакување за подарок</span><span>{{ gift_wrap_price | den }}</span></div>
+    {% set base_total = subtotal + price + (thermal_price if thermal else 0) %}
+    <div class="total"><span>Вкупно</span><b id="gw-total" data-base="{{ base_total }}">{{ base_total | den }}</b></div>
+    <div class="note"><div><span class="muted">Достава:</span> {{ weekdays[chosen.weekday()] }}, {{ chosen.day }} {{ months[chosen.month - 1] }}</div><div><span class="muted">Изработка:</span> {{ weekdays[production.weekday()] }}, {{ production.day }} {{ months[production.month - 1] }}</div></div>
+    <button class="btn" style="margin-top:22px">Продолжи кон плаќање</button>
+    <p class="small muted" style="margin:12px 0 0">Купон може да внесеш во следниот чекор.</p>
+  </aside>
+</form>
+<script>
+(function () {
+  var box = document.getElementById('gw'), row = document.getElementById('gw-row'), total = document.getElementById('gw-total');
+  if (!box) return;
+  box.addEventListener('change', function () {
+    row.hidden = !box.checked;
+    var sum = Number(total.dataset.base) + (box.checked ? {{ gift_wrap_price }} : 0);
+    total.textContent = sum.toLocaleString('mk-MK') + ' ден';
+  });
+})();
+</script>
+{% endblock %}

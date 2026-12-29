@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Сметка {{ order.payment.invoice_no }}{% endblock %}
+{% block content %}
+{% set d = order.delivery %}
+{% set subtotal = order.items | sum(attribute='line_total') %}
+<style>
+  .inv { max-width: 720px; margin: 0 auto; padding: 40px 44px; }
+  .inv table { width: 100%; border-collapse: collapse; margin: 24px 0 8px; }
+  .inv th { text-align: left; font-weight: 500; font-size: 13px; color: #6B5A70; border-bottom: 1.5px solid #2B1A35; padding: 8px 0; }
+  .inv td { padding: 10px 0; border-bottom: 1px solid #E4D9C5; vertical-align: top; }
+  .inv .n { text-align: right; white-space: nowrap; }
+  .inv .sums { margin-left: auto; width: 300px; }
+  .inv .sums div { display: flex; justify-content: space-between; padding: 5px 0; }
+  @media print {
+    header, footer, .ticker, .no-print { display: none !important; }
+    body { background: #fff; }
+    .inv { box-shadow: none; border: 0; padding: 0; }
+  }
+</style>
+<div class="no-print" style="display:flex;gap:12px;justify-content:center;margin-bottom:24px">
+  <button class="btn" style="width:auto;padding:12px 28px" onclick="window.print()">Печати / зачувај како PDF</button>
+  <a class="btn-o" style="width:auto;padding:12px 28px" href="/order/{{ order.id }}?t={{ order.token }}">Назад кон нарачката</a>
+</div>
+<article class="inv paper">
+  <div class="row" style="align-items:flex-start">
+    <div>
+      <div class="serif" style="font-size:30px;font-style:italic">House of Brosch</div>
+      <div class="small muted">Слатки од цел свет, рачно правени во Скопје</div>
+    </div>
+    <div style="text-align:right">
+      <div class="serif" style="font-size:26px">Сметка</div>
+      <div class="small">бр. <b>{{ order.payment.invoice_no }}</b></div>
+      <div class="small">{{ order.payment.paid_at.strftime('%d.%m.%Y') if order.payment.paid_at else order.created_at.strftime('%d.%m.%Y') }}</div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:28px;align-items:flex-start;gap:24px">
+    <div>
+      <div class="small muted">Купувач</div>
+      <div>{{ order.user.first_name }} {{ order.user.last_name }}</div>
+      <div class="small">{{ order.user.email }}{% if order.user.phone %}, {{ order.user.phone }}{% endif %}</div>
+    </div>
+    <div style="text-align:right">
+      <div class="small muted">Достава</div>
+      <div>{{ d.street }}, {{ d.city }}</div>
+      <div class="small">{{ d.date.strftime('%d.%m.%Y') }}, {{ d.slot }} ч · нарачка бр. {{ order.id }}</div>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>Производ</th><th class="n">Кол.</th><th class="n">Цена</th><th class="n">Износ</th></tr></thead>
+    <tbody>
+      {% for i in order.items %}
+      <tr>
+        <td>{{ i.product.name }}<div class="small muted">{{ i.product.country.name }}{% if i.product.unit %}, {{ i.product.unit }}{% endif %}</div></td>
+        <td class="n">{{ i.quantity }}</td>
+        <td class="n">{{ i.unit_price | den }}</td>
+        <td class="n">{{ i.line_total | den }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="sums">
+    <div><span>Производи</span><span>{{ subtotal | den }}</span></div>
+    {% if order.discount %}<div style="color:#B4234E"><span>Купон {{ order.coupon.code if order.coupon }}</span><span>−{{ order.discount | den }}</span></div>{% endif %}
+    <div><span>Достава</span><span>{{ d.price | den }}</span></div>
+    {% if d.packaging == 'термо' %}<div><span>Термо-пакување</span><span>{{ (d.packaging_price - (gift_wrap_price if d.gift_wrap else 0)) | den }}</span></div>{% endif %}
+    {% if d.gift_wrap %}<div><span>Пакување за подарок</span><span>{{ gift_wrap_price | den }}</span></div>{% endif %}
+    <div class="total" style="border-top:1.5px solid #2B1A35;margin-top:6px;padding-top:10px"><span>Вкупно</span><b>{{ order.total | den }}</b></div>
+  </div>
+  <p class="small muted" style="margin-top:28px">Платено со картичка преку Stripe. Податоците за картичката не се чуваат кај нас.</p>
+</article>
+{% endblock %}
